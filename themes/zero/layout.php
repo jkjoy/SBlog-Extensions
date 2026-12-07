@@ -56,7 +56,7 @@ foreach ($navPages as $navPage) {
   <?php theme_action('head', $themeContext); ?>
   <?php if ($customHeadCode !== ''): ?><?= $customHeadCode . "\n" ?><?php endif; ?>
 </head>
-<body class="<?= h($bodyClass) ?> theme-zero" data-zero-lightbox="<?= $zeroEnableLightbox ? '1' : '0' ?>">
+<body class="<?= h($bodyClass) ?> theme-zero<?= zero_show_excerpt() ? '' : ' zero-hide-excerpt' ?>" data-zero-lightbox="<?= $zeroEnableLightbox ? '1' : '0' ?>">
   <?php theme_action('body_open', $themeContext); ?>
   <a class="zero-skip-link" href="#main-content"><?= h(sblog_t('跳到正文')) ?></a>
 

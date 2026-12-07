@@ -25,6 +25,13 @@
           "default": "0"
         },
         {
+          "key": "show_excerpt",
+          "label": "文章列表显示摘要",
+          "type": "checkbox",
+          "default": "1",
+          "description": "关闭后首页与文章列表仅显示标题，保持更极简的清单视图。"
+        },
+        {
           "key": "excerpt_length",
           "label": "文章列表摘要字数",
           "type": "select",

@@ -227,9 +227,12 @@ function zero_test_prepare(string $directory): PDO
     $parentCommentId = (int)$pdo->lastInsertId();
     $cStmt->execute([$firstPostId, $parentCommentId, '林孽', 'admin@example.test', '', '感谢喜欢，欢迎常来坐坐。', 'approved', $now - 900, $now - 900]);
 
-    // Sample link
-    $pdo->prepare('INSERT INTO links(name, url, description, sort_order, created_at, updated_at) VALUES(?,?,?,?,?,?)')
-        ->execute(['SBlog Extensions', 'https://github.com/jkjoy/SBlog-Extensions', 'Simple PHP Blog 官方扩展仓库', 1, $now, $now]);
+    // Sample links (with and without icon_url)
+    $linkStmt = $pdo->prepare('INSERT INTO links(name, url, description, icon_url, sort_order, created_at, updated_at) VALUES(?,?,?,?,?,?,?)');
+    $linkStmt->execute(['SBlog Extensions', 'https://github.com/jkjoy/SBlog-Extensions', 'Simple PHP Blog 官方扩展仓库，收录精选主题与插件。', '/logo.png', 1, $now, $now]);
+    $linkStmt->execute(['零度笔记', 'https://example.test/zero', '单栏极简留白写作空间，记录日常阅读与设计思考。', '', 2, $now, $now]);
+    $linkStmt->execute(['Internet Archive', 'https://archive.org', '保存互联网历史记忆的数字图书馆。', '', 3, $now, $now]);
+    $linkStmt->execute(['极简设计周刊', 'https://example.test/weekly', '每周精选干净克制的网页排版、字体与独立博客案例分享。', '/favicon.png', 4, $now, $now]);
 
     return $pdo;
 }
@@ -263,7 +266,7 @@ $fixtureDir = rtrim(sys_get_temp_dir(), '/\\') . '/sblog-zero-test-' . bin2hex(r
 $proc = null;
 
 try {
-    zero_test_prepare($fixtureDir);
+    $pdo = zero_test_prepare($fixtureDir);
 
     $sock = @stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
     zero_test_assert($sock !== false, 'Unable to allocate local test port.');
@@ -295,7 +298,7 @@ try {
         '/?a=archives' => ['theme-zero', 'zero-archives', '完善 Zero 极简主题'],
         '/?a=tags' => ['theme-zero', 'tag-cloud'],
         '/?a=category&slug=essays' => ['theme-zero', '完善 Zero 极简主题'],
-        '/?a=links' => ['theme-zero', 'SBlog Extensions'],
+        '/?a=links' => ['theme-zero', 'friend-links', 'friend-link__avatar', 'SBlog Extensions', '零度笔记'],
         '/?a=page&slug=about' => ['theme-zero', '关于零度笔记'],
     ];
 
@@ -315,7 +318,19 @@ try {
         }
     }
 
-    echo "Zero theme integration tests passed (" . count($checks) . " routes verified).\n";
+    // Verify show_excerpt = 0 hides excerpts on home list
+    $pdo->prepare('INSERT OR REPLACE INTO settings(name,value) VALUES(?,?)')
+        ->execute(['theme_settings_zero', json_encode(['show_excerpt' => '0'], JSON_UNESCAPED_UNICODE)]);
+    if (is_file($fixtureDir . '/cache/settings.php')) {
+        @unlink($fixtureDir . '/cache/settings.php');
+    }
+    $compactHome = zero_test_request($base . '/');
+    zero_test_assert($compactHome['status'] === 200, 'Expected HTTP 200 for compact home.');
+    zero_test_assert(str_contains($compactHome['body'], 'zero-hide-excerpt'), 'Expected zero-hide-excerpt class when show_excerpt is 0.');
+    zero_test_assert(str_contains($compactHome['body'], 'zero-post-list--compact'), 'Expected zero-post-list--compact class when show_excerpt is 0.');
+    zero_test_assert(!str_contains($compactHome['body'], 'zero-post-excerpt'), 'Expected no post excerpts when show_excerpt is 0.');
+
+    echo "Zero theme integration tests passed (" . (count($checks) + 1) . " scenarios verified).\n";
 } finally {
     if (is_resource($proc)) {
         proc_terminate($proc);

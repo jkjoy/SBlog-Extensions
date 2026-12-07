@@ -24,6 +24,11 @@ function zero_excerpt_limit(): int
     return in_array($raw, [90, 140, 200], true) ? $raw : 140;
 }
 
+function zero_show_excerpt(): bool
+{
+    return zero_option('show_excerpt', '1') === '1';
+}
+
 /** Carry theme preview parameter onto local public pages only. */
 function zero_url(string $url): string
 {
@@ -107,12 +112,13 @@ function zero_render_post_list(array $posts, bool $showPinned = true): string
     if (!$posts) {
         return '<div class="zero-empty">' . h(sblog_t('暂无文章')) . '</div>';
     }
+    $showExcerpt = zero_show_excerpt();
     $limit = zero_excerpt_limit();
     ob_start();
     ?>
-    <div class="zero-post-list">
+    <div class="zero-post-list<?= $showExcerpt ? '' : ' zero-post-list--compact' ?>">
       <?php foreach ($posts as $post): ?>
-        <?php $excerpt = zero_excerpt($post, $limit); ?>
+        <?php $excerpt = $showExcerpt ? zero_excerpt($post, $limit) : ''; ?>
         <article class="zero-post-item">
           <h2 class="zero-post-title">
             <a class="zero-post-link" href="<?= h(zero_url(content_permalink($post))) ?>"><?= h($post['title']) ?></a>
@@ -120,7 +126,7 @@ function zero_render_post_list(array $posts, bool $showPinned = true): string
               <span class="zero-pin-badge"><?= h(sblog_t('置顶')) ?></span>
             <?php endif; ?>
           </h2>
-          <?php if ($excerpt !== ''): ?>
+          <?php if ($showExcerpt && $excerpt !== ''): ?>
             <p class="zero-post-excerpt"><?= h($excerpt) ?></p>
           <?php endif; ?>
         </article>
