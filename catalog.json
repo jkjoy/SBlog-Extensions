@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "updated_at": "2026-11-26T13:02:32+00:00",
+    "updated_at": "2026-12-07T07:43:43+00:00",
     "extensions": [
         {
             "type": "plugin",
@@ -757,6 +757,20 @@
             "download_url": "https://github.com/jkjoy/SBlog-Extensions/releases/download/theme-yinyang-v1.0.1/theme-yinyang-1.0.1.zip",
             "sha256": "83880ff0b393506b1028ebf7874dca42a6a69f87e93df705d5e61fefdd4891c9",
             "source_sha256": "0a6fa8f19b822854b515c7827f624963ee24e46115aeb79f66e06704483139ae"
+        },
+        {
+            "type": "theme",
+            "slug": "zero",
+            "name": "Zero · 零度",
+            "version": "1.0.0",
+            "author": "SBlog contributors",
+            "description": "移植自 Typecho Zero（零度）的单栏极简留白主题：居中白纸容器、手绘纸飞机标识、波浪标题下划线、舒朗字距排版、灯箱看图与明暗模式。",
+            "homepage": "https://github.com/jkjoy/SBlog-Extensions",
+            "requires": "1.14.18",
+            "tested": "1.14.38",
+            "download_url": "https://github.com/jkjoy/SBlog-Extensions/releases/download/theme-zero-v1.0.0/theme-zero-1.0.0.zip",
+            "sha256": "b8471ea308969cb75df5a04d2dd9d17ed2d4d88fb1117d88623d0f96ecc9451f",
+            "source_sha256": "4632ac1f8181bcc8b3dce4dc6d25e1b33b2b0a547e95b0776f7931e70c8211c9"
         }
     ]
 }
