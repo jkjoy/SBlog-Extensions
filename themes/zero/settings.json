@@ -1,0 +1,90 @@
+{
+  "sections": [
+    {
+      "title": "页头与列表",
+      "description": "配置顶部标识与首页摘要长度。未填写自定义 Logo 时依次使用站点 Logo 或默认极简纸飞机插画。",
+      "fields": [
+        {
+          "key": "logo_url",
+          "label": "自定义 Logo 地址",
+          "type": "url",
+          "default": "",
+          "placeholder": "https://example.com/logo.png",
+          "description": "支持完整 HTTP(S) 地址或以 / 开头的站内路径；留空使用站点 Logo 或默认纸飞机插画。"
+        },
+        {
+          "key": "show_header_logo",
+          "label": "显示顶部标识与短分隔线",
+          "type": "checkbox",
+          "default": "1"
+        },
+        {
+          "key": "show_site_title",
+          "label": "在顶部标识下方显示站点标题",
+          "type": "checkbox",
+          "default": "0"
+        },
+        {
+          "key": "excerpt_length",
+          "label": "文章列表摘要字数",
+          "type": "select",
+          "default": "140",
+          "options": {
+            "90": "精简（90 字）",
+            "140": "默认（140 字）",
+            "200": "较长（200 字）"
+          }
+        }
+      ]
+    },
+    {
+      "title": "色彩与交互",
+      "fields": [
+        {
+          "key": "accent_color",
+          "label": "强调色",
+          "type": "color",
+          "default": "#991b1b",
+          "description": "用于翻页链接、行内代码与交互高亮，默认零度深红。"
+        },
+        {
+          "key": "back_to_top_color",
+          "label": "返回顶部三角颜色",
+          "type": "color",
+          "default": "#f96e57"
+        },
+        {
+          "key": "show_back_to_top",
+          "label": "显示右下角返回顶部按钮",
+          "type": "checkbox",
+          "default": "1"
+        },
+        {
+          "key": "enable_lightbox",
+          "label": "开启文章图片点击放大",
+          "type": "checkbox",
+          "default": "1"
+        },
+        {
+          "key": "show_dark_toggle",
+          "label": "在底部导航显示明暗切换",
+          "type": "checkbox",
+          "default": "1"
+        }
+      ]
+    },
+    {
+      "title": "页脚补充",
+      "fields": [
+        {
+          "key": "footer_note",
+          "label": "页脚附加说明",
+          "type": "text",
+          "default": "",
+          "maxlength": 300,
+          "description": "纯文本显示在版权信息之后，留空隐藏。"
+        }
+      ]
+    }
+  ]
+}

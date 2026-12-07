@@ -1,0 +1,9 @@
+{
+  "name": "Zero · 零度",
+  "version": "1.0.0",
+  "requires": "1.14.18",
+  "tested": "1.14.38",
+  "author": "SBlog contributors",
+  "url": "https://github.com/jkjoy/SBlog-Extensions",
+  "description": "移植自 Typecho Zero（零度）的单栏极简留白主题：居中白纸容器、手绘纸飞机标识、波浪标题下划线、舒朗字距排版、灯箱看图与明暗模式。"
+}
