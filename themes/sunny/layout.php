@@ -56,8 +56,18 @@ $sunnyManagedMenu = sunny_managed_menu($themeContext);
   <link rel="alternate" type="application/rss+xml" title="<?= h($siteName) ?>" href="<?= h(url_for('rss')) ?>">
   <script data-sunny-appearance>
   (() => { try { const mode = localStorage.getItem('sunny-theme'); document.documentElement.dataset.sunnyTheme = mode === 'dark' || mode === 'light' ? mode : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {} })();
+  (() => {
+    const classes = document.documentElement.classList;
+    const clear = () => { classes.remove('sunny-initial-loading'); clearTimeout(timeout); };
+    const timeout = setTimeout(clear, 12000);
+    classes.add('sunny-initial-loading');
+    window.addEventListener('load', clear, { once: true });
+    window.addEventListener('pageshow', clear, { once: true });
+  })();
   </script>
   <?php theme_action('head', $themeContext); ?>
+  <link rel="stylesheet" href="<?= h(theme_asset_url('loading.css')) ?>?v=<?= h((string)filemtime(__DIR__ . '/loading.css')) ?>">
+  <?php if ($active === 'archives'): ?><link rel="stylesheet" href="<?= h(theme_asset_url('archive.css')) ?>?v=<?= h((string)filemtime(__DIR__ . '/archive.css')) ?>"><?php endif; ?>
   <?php if ($sunnySteamConfig !== null || $active === 'steam'): ?><link rel="stylesheet" href="<?= h(theme_asset_url('steam.css')) ?>?v=<?= h((string)filemtime(__DIR__ . '/steam.css')) ?>"><?php endif; ?>
   <?php if ($sunnyMusicConfig !== null): ?><link rel="stylesheet" href="<?= h(theme_asset_url('music.css')) ?>?v=<?= h((string)filemtime(__DIR__ . '/music.css')) ?>" data-sunny-player-style><?php endif; ?>
   <?php if ($customHeadCode !== ''): ?><?= $customHeadCode ?><?php endif; ?>
@@ -66,6 +76,7 @@ $sunnyManagedMenu = sunny_managed_menu($themeContext);
 <?php theme_action('body_open', $themeContext); ?>
 <a class="sunny-skip-link" href="#content">跳到正文</a>
 <p id="sunny-pjax-status" class="sunny-sr-only" role="status" aria-live="polite"></p>
+<div id="sunny-page-loading" class="sunny-page-loading" aria-hidden="true"><span class="sunny-page-loading-spinner"></span><span data-sunny-loading-label>正在加载页面…</span></div>
 <div class="sunny-shell">
   <?php theme_action('header_before', $themeContext); ?>
   <header class="sunny-hero">

@@ -32,7 +32,7 @@ const html = (name, options = {}) => {
   const extra = options.extra || '';
   let scripts = '<script src="/assets/index.js?v=test" data-sunny-runtime="core" defer></script><script src="/themes/sunny/script.js?v=test" data-sunny-runtime="page" defer></script><script src="/themes/sunny/steam.js?v=test" data-sunny-runtime="steam" defer></script><script src="/themes/sunny/music.js?v=test" data-sunny-runtime="music" defer></script><script src="/themes/sunny/pjax.js?v=test" data-sunny-runtime="navigation" defer></script>';
   if (options.omitRuntime) scripts = scripts.replace(new RegExp(`<script[^>]+data-sunny-runtime="${options.omitRuntime}"[^>]*><\\/script>`), '');
-  return `<!doctype html><html lang="zh-CN" data-sunny-theme="light"><head><meta charset="utf-8"><title>${name} | Sunny</title><meta name="description" content="${name} description"><meta name="keywords" content="${name}"><meta name="theme-color" content="#f7f7f7" id="sunny-theme-color"><link rel="canonical" href="https://sunny.test/${name}"><link rel="alternate" type="application/rss+xml" href="/${name}.rss"><link rel="icon" href="/${name}.svg"><link rel="stylesheet" href="/themes/sunny/style.css?v=test">${options.head || ''}</head><body${theme}><div class="sunny-shell"><main class="sunny-main" id="content" tabindex="-1"><h1>${name}</h1><a id="to-post" href="/post/fixture-post">Article</a><a id="to-home" href="/">Home</a><a id="to-steam" href="/steam">Steam</a><a id="to-archives" href="/archives">Archives</a><a id="to-anchor" href="/post/fixture-post#section-two">Post anchor</a><a id="same-anchor" href="#section-two">Same anchor</a><h2 id="section-two">Second</h2>${extra}</main></div>${player}<div id="sunny-pjax-status" role="status" aria-live="polite"></div><script type="application/json" id="sunny-search-data">[{"title":"${name}"}]</script>${scripts}${options.body || ''}</body></html>`
+  return `<!doctype html><html lang="zh-CN" data-sunny-theme="light"><head><meta charset="utf-8"><title>${name} | Sunny</title><meta name="description" content="${name} description"><meta name="keywords" content="${name}"><meta name="theme-color" content="#f7f7f7" id="sunny-theme-color"><link rel="canonical" href="https://sunny.test/${name}"><link rel="alternate" type="application/rss+xml" href="/${name}.rss"><link rel="icon" href="/${name}.svg"><link rel="stylesheet" href="/themes/sunny/style.css?v=test">${options.head || ''}</head><body${theme}><div class="sunny-shell"><main class="sunny-main" id="content" tabindex="-1"><h1>${name}</h1><a id="to-post" href="/post/fixture-post">Article</a><a id="to-home" href="/">Home</a><a id="to-steam" href="/steam">Steam</a><a id="to-archives" href="/archives">Archives</a><a id="to-anchor" href="/post/fixture-post#section-two">Post anchor</a><a id="same-anchor" href="#section-two">Same anchor</a><h2 id="section-two">Second</h2>${extra}</main></div>${player}<div id="sunny-pjax-status" role="status" aria-live="polite"></div><div id="sunny-page-loading" class="sunny-page-loading" aria-hidden="true"><span class="sunny-page-loading-spinner"></span><span data-sunny-loading-label>正在加载页面…</span></div><script type="application/json" id="sunny-search-data">[{"title":"${name}"}]</script>${scripts}${options.body || ''}</body></html>`
     .replaceAll('href="/', `href="${options.base || ''}/`).replaceAll('src="/', `src="${options.base || ''}/`);
 };
 const response = (name, options = {}) => ({
@@ -48,6 +48,19 @@ const setup = (options = {}) => {
   console.on('jsdomError', (error) => errors.push(error));
   const dom = new JSDOM(html(options.name || 'home', options.html || {}), { url: options.url || 'https://sunny.test/', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: console });
   const w = dom.window;
+  const loadingTimers = new Map();
+  if (options.manualLoadingTimers) {
+    let timerId = -1;
+    const schedule = w.setTimeout.bind(w);
+    const clear = w.clearTimeout.bind(w);
+    w.setTimeout = (callback, delay, ...args) => {
+      if (![120, 12000].includes(delay)) return schedule(callback, delay, ...args);
+      const id = timerId--;
+      loadingTimers.set(id, { callback, delay });
+      return id;
+    };
+    w.clearTimeout = (id) => { if (!loadingTimers.delete(id)) clear(id); };
+  }
   if (options.historyPath) w.history.pushState(null, '', options.historyPath);
   const frames = [];
   if (options.manualFrames) w.requestAnimationFrame = (callback) => { frames.push(callback); return frames.length; };
@@ -96,6 +109,7 @@ const setup = (options = {}) => {
   }).observe(w.document.head, { childList: true, subtree: true });
   if (options.core) w.eval(coreRuntime);
   if (options.page) w.eval(pageRuntime);
+  options.beforeRuntime?.(w);
   w.eval(runtime);
   w.document.dispatchEvent(new w.Event('DOMContentLoaded'));
   const click = (target, init = {}) => {
@@ -111,8 +125,119 @@ const setup = (options = {}) => {
     element.textContent = 'Fixture'; w.document.querySelector('main').append(element);
     return element;
   };
-  return { dom, w, frames, fetches, scrolls, scrollInto, events, transitions, errors, root, audio, click, link, mediaCalls: () => mediaCalls, close: () => dom.window.close() };
+  const runLoadingTimers = (delay) => {
+    for (const [id, timer] of [...loadingTimers]) {
+      if (timer.delay !== delay) continue;
+      loadingTimers.delete(id);
+      timer.callback();
+    }
+  };
+  return { dom, w, frames, fetches, scrolls, scrollInto, events, transitions, errors, root, audio, click, link, runLoadingTimers, loadingTimers, mediaCalls: () => mediaCalls, close: () => dom.window.close() };
 };
+
+test('initial loading feedback waits briefly and clears at load or its deadline', async () => {
+  for (const deadline of [false, true]) {
+    const t = setup({ manualLoadingTimers: true, beforeRuntime: (w) => w.document.documentElement.classList.add('sunny-initial-loading') });
+    try {
+      const cue = t.w.document.querySelector('#sunny-page-loading');
+      assert.equal(cue.classList.contains('is-visible'), false);
+      t.runLoadingTimers(120);
+      assert.equal(cue.classList.contains('is-visible'), true);
+      if (deadline) t.runLoadingTimers(12000); else t.w.dispatchEvent(new t.w.Event('load'));
+      assert.equal(cue.classList.contains('is-visible'), false);
+      assert.equal(t.w.document.documentElement.classList.contains('sunny-initial-loading'), false);
+      assert.equal(t.mediaCalls(), 0);
+    } finally { t.close(); }
+  }
+});
+
+test('fast page navigation never flashes its loading feedback', async () => {
+  const t = setup({ manualLoadingTimers: true });
+  try {
+    t.w.dispatchEvent(new t.w.Event('load'));
+    const cue = t.w.document.querySelector('#sunny-page-loading');
+    const visible = [];
+    new t.w.MutationObserver(() => { if (cue.classList.contains('is-visible')) visible.push(true); }).observe(cue, { attributes: true });
+    t.click('#to-post'); await until(() => t.w.location.pathname === '/post/fixture-post' && !t.w.document.body.classList.contains('sunny-pjax-loading'));
+    t.runLoadingTimers(120);
+    assert.deepEqual(visible, []);
+    assert.equal(t.w.document.querySelector('#sunny-page-loading'), cue);
+    assert.equal(t.w.document.querySelectorAll('#sunny-page-loading').length, 1);
+  } finally { t.close(); }
+});
+
+test('slow navigation shows one cue and preserves audio through completion', async () => {
+  let resolve;
+  const t = setup({ manualLoadingTimers: true, fetch: () => new Promise((done) => { resolve = done; }) });
+  try {
+    t.w.dispatchEvent(new t.w.Event('load'));
+    const cue = t.w.document.querySelector('#sunny-page-loading');
+    t.click('#to-post'); assert.equal(cue.classList.contains('is-visible'), false);
+    t.runLoadingTimers(120); assert.equal(cue.classList.contains('is-visible'), true);
+    assert.equal(cue.querySelector('[data-sunny-loading-label]').textContent, '正在打开页面…');
+    resolve(response('post', { url: 'https://sunny.test/post/fixture-post' }));
+    await until(() => !t.w.document.body.classList.contains('sunny-pjax-loading'));
+    assert.equal(cue.classList.contains('is-visible'), false);
+    assert.equal(t.w.document.querySelector('#sunny-page-loading'), cue);
+    assert.equal(t.w.document.querySelectorAll('#sunny-page-loading').length, 1);
+    assert.equal(t.audio.currentTime, 42.75); assert.equal(t.audio.paused, false); assert.equal(t.mediaCalls(), 0); assert.deepEqual(t.transitions, []);
+  } finally { t.close(); }
+});
+
+test('a failed navigation hides its loading cue and offers a working retry', async () => {
+  let resolve;
+  let failed = true;
+  const t = setup({ manualLoadingTimers: true, fetch: () => failed ? new Promise((done) => { resolve = done; }) : Promise.resolve(response('post')) });
+  try {
+    t.w.dispatchEvent(new t.w.Event('load'));
+    const cue = t.w.document.querySelector('#sunny-page-loading');
+    t.click('#to-post'); t.runLoadingTimers(120); assert.equal(cue.classList.contains('is-visible'), true);
+    resolve(response('post', { ok: false })); await until(() => t.w.document.querySelector('#sunny-pjax-error'));
+    assert.equal(cue.classList.contains('is-visible'), false); assert.equal(t.w.document.body.hasAttribute('aria-busy'), false);
+    failed = false; t.click('#sunny-pjax-error a'); await until(() => t.w.document.title === 'post | Sunny');
+    assert.equal(cue.classList.contains('is-visible'), false); assert.equal(t.mediaCalls(), 0);
+  } finally { t.close(); }
+});
+
+test('an aborted older request cannot hide the newer request loading cue', async () => {
+  const waits = new Map();
+  const t = setup({ manualLoadingTimers: true, fetch: (url) => new Promise((resolve) => waits.set(url, resolve)) });
+  try {
+    t.w.dispatchEvent(new t.w.Event('load'));
+    const cue = t.w.document.querySelector('#sunny-page-loading');
+    t.click('#to-post'); t.runLoadingTimers(120); t.click('#to-steam');
+    waits.get('https://sunny.test/post/fixture-post')(response('post')); await pause(25);
+    assert.equal(cue.classList.contains('is-visible'), true);
+    waits.get('https://sunny.test/steam')(response('steam')); await until(() => t.w.document.title === 'steam | Sunny' && !t.w.document.body.classList.contains('sunny-pjax-loading'));
+    assert.equal(cue.classList.contains('is-visible'), false); assert.equal(t.mediaCalls(), 0);
+  } finally { t.close(); }
+});
+
+test('a late initial load event does not clear active navigation feedback', async () => {
+  let resolve;
+  const t = setup({ manualLoadingTimers: true, fetch: () => new Promise((done) => { resolve = done; }) });
+  try {
+    const cue = t.w.document.querySelector('#sunny-page-loading');
+    t.click('#to-post'); t.runLoadingTimers(120);
+    t.w.dispatchEvent(new t.w.Event('load')); t.runLoadingTimers(12000);
+    assert.equal(cue.classList.contains('is-visible'), true);
+    resolve(response('post')); await until(() => t.w.document.title === 'post | Sunny' && !t.w.document.body.classList.contains('sunny-pjax-loading'));
+    assert.equal(cue.classList.contains('is-visible'), false);
+  } finally { t.close(); }
+});
+
+test('queued navigation keeps already visible feedback until its destination is ready', async () => {
+  const t = setup({ manualLoadingTimers: true, manualFrames: true });
+  try {
+    t.w.dispatchEvent(new t.w.Event('load'));
+    const cue = t.w.document.querySelector('#sunny-page-loading');
+    t.click('#to-post'); await until(() => t.frames.length === 1); t.runLoadingTimers(120);
+    t.click('#to-steam'); t.frames.shift()(0); await until(() => t.frames.length === 1);
+    assert.equal(cue.classList.contains('is-visible'), true);
+    t.frames.shift()(0); await until(() => t.w.document.title === 'steam | Sunny' && !t.w.document.body.classList.contains('sunny-pjax-loading'));
+    assert.equal(cue.classList.contains('is-visible'), false); assert.equal(t.mediaCalls(), 0);
+  } finally { t.close(); }
+});
 
 // Basic assertions are intentionally semantic: they check audible playback and public navigation behavior.
 test('successful navigation preserves a continuously connected playing audio and open playlist', async () => {

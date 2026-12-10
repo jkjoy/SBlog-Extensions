@@ -5,6 +5,46 @@
   window.sunnyPjaxReady = true;
 
   const body = document.body;
+  const initialLoading = Symbol('initial-loading');
+  const loading = document.getElementById('sunny-page-loading') || document.createElement('div');
+  if (!loading.isConnected) {
+    loading.id = 'sunny-page-loading';
+    loading.className = 'sunny-page-loading';
+    loading.setAttribute('aria-hidden', 'true');
+    const spinner = document.createElement('span');
+    spinner.className = 'sunny-page-loading-spinner';
+    const label = document.createElement('span');
+    label.dataset.sunnyLoadingLabel = '';
+    loading.append(spinner, label);
+    body.append(loading);
+  }
+  let loadingOwner = null;
+  let loadingTimer;
+  const finishLoading = (owner) => {
+    if (loadingOwner !== owner) return;
+    clearTimeout(loadingTimer);
+    loadingOwner = null;
+    loading.classList.remove('is-visible');
+    document.documentElement.classList.remove('sunny-initial-loading');
+  };
+  const beginLoading = (owner, text) => {
+    clearTimeout(loadingTimer);
+    loadingOwner = owner;
+    if (owner !== initialLoading) document.documentElement.classList.remove('sunny-initial-loading');
+    const label = loading.querySelector('[data-sunny-loading-label]');
+    if (label) label.textContent = text;
+    if (!loading.classList.contains('is-visible')) {
+      loadingTimer = setTimeout(() => { if (loadingOwner === owner) loading.classList.add('is-visible'); }, 120);
+    }
+  };
+  if (document.readyState !== 'complete') {
+    beginLoading(initialLoading, '正在加载页面…');
+    const finishInitial = () => finishLoading(initialLoading);
+    window.addEventListener('load', finishInitial, { once: true });
+    window.addEventListener('pageshow', finishInitial, { once: true });
+    const initialTimeout = setTimeout(finishInitial, 12000);
+    window.addEventListener('load', () => clearTimeout(initialTimeout), { once: true });
+  } else document.documentElement.classList.remove('sunny-initial-loading');
   const version = body.dataset.sunnyPjax;
   const navigationScript = document.querySelector('script[data-sunny-runtime="navigation"][src]');
   const basePath = navigationScript ? new URL('../../', navigationScript.src).pathname : '/';
@@ -247,6 +287,7 @@
     navigation?.abort();
     const controller = new AbortController();
     navigation = controller;
+    beginLoading(controller, '正在打开页面…');
     let styles;
     let timedOut = false;
     let replaced = false;
@@ -279,11 +320,13 @@
       if (controller.signal.aborted || queued) return;
       document.dispatchEvent(new CustomEvent('sunny:before-replace'));
       const player = document.getElementById('sunny-player-root');
-      const keep = new Set([player, ...document.querySelectorAll('body > .article-likes-status, body > [data-article-likes-status]')].filter(Boolean));
+      const likeStatuses = [...document.querySelectorAll('body > .article-likes-status, body > [data-article-likes-status]')];
+      const keep = new Set([player, loading, ...likeStatuses].filter(Boolean));
       const fragment = document.createDocumentFragment();
       for (const node of [...next.body.childNodes]) {
         if (player && node.nodeType === Node.ELEMENT_NODE && node.id === 'sunny-player-root') continue;
-        if (keep.size > (player ? 1 : 0) && node.nodeType === Node.ELEMENT_NODE && node.matches('.article-likes-status, [data-article-likes-status]')) continue;
+        if (node.nodeType === Node.ELEMENT_NODE && node.id === 'sunny-page-loading') continue;
+        if (likeStatuses.length && node.nodeType === Node.ELEMENT_NODE && node.matches('.article-likes-status, [data-article-likes-status]')) continue;
         fragment.append(document.importNode(node, true));
       }
       fragment.querySelectorAll('script').forEach((script) => { if (!dataScript(script)) script.remove(); });
@@ -341,6 +384,7 @@
       clearTimeout(timeout);
       if (!replaced) styles?.rollback();
       if (navigation === controller) {
+        if (!queued) finishLoading(controller);
         navigation = null;
         committing = false;
         body.classList.remove('sunny-pjax-loading');

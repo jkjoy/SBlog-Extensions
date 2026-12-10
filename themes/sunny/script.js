@@ -190,7 +190,8 @@
 
     const nav = document.querySelector('#sunny-nav');
     const menuButton = document.querySelector('[data-sunny-menu]');
-    const dropdowns = [...document.querySelectorAll('.sunny-nav-dropdown')];
+    const dropdowns = [...(nav?.querySelectorAll('.sunny-nav-dropdown') ?? [])];
+    const hoverMenu = window.matchMedia('(min-width: 651px) and (any-hover: hover)');
     const closeDropdowns = (except) => dropdowns.forEach((item) => {
       if (item !== except && !item.contains(except) && !except?.contains(item)) item.open = false;
     });
@@ -226,10 +227,34 @@
       frame(() => nav?.querySelector('a, summary')?.focus());
     });
     listen(nav, 'click', (event) => { if (event.target.closest('a')) closeMenu(); });
-    dropdowns.forEach((item) => listen(item, 'toggle', () => {
-      if (item.open) closeDropdowns(item);
-      positionDropdowns();
-    }));
+    dropdowns.forEach((item) => {
+      const panel = item.querySelector(':scope > .sunny-dropdown-panel');
+      let closeTimer;
+      let pointerInside = false;
+      listen(item, 'pointerenter', (event) => {
+        if (event.pointerType !== 'mouse' || !hoverMenu.matches) return;
+        pointerInside = true;
+        cancelLater(closeTimer);
+        item.open = true;
+        closeDropdowns(item);
+        positionDropdowns();
+      });
+      listen(item, 'pointerleave', (event) => {
+        if (event.pointerType !== 'mouse' || !pointerInside) return;
+        pointerInside = false;
+        // Allow the pointer to cross the gap between the trigger and panel.
+        closeTimer = later(() => {
+          if (!panel?.contains(document.activeElement)) item.open = false;
+        }, 180);
+      });
+      listen(item, 'focusout', (event) => {
+        if (hoverMenu.matches && !pointerInside && !item.contains(event.relatedTarget)) item.open = false;
+      });
+      listen(item, 'toggle', () => {
+        if (item.open) closeDropdowns(item);
+        positionDropdowns();
+      });
+    });
     listen(document, 'click', (event) => {
       if (!event.target.closest('.sunny-navbar')) closeMenu();
       else if (!event.target.closest('.sunny-nav-dropdown')) closeDropdowns();
@@ -241,7 +266,12 @@
     listen(document, 'keydown', (event) => {
       if (event.key === 'Escape') {
         if (body.classList.contains('sunny-menu-open')) closeMenu(true);
-        else closeDropdowns();
+        else {
+          const focusedDropdown = document.activeElement?.closest('.sunny-nav-dropdown[open]');
+          const topDropdown = focusedDropdown?.closest('#sunny-nav > .sunny-nav-dropdown');
+          topDropdown?.querySelector(':scope > summary')?.focus();
+          closeDropdowns();
+        }
       }
       if (event.key !== 'Tab' || !body.classList.contains('sunny-menu-open')) return;
       const focusable = [menuButton, ...nav.querySelectorAll('a, summary')].filter((item) => item && item.getClientRects().length);

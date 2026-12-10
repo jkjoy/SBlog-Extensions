@@ -440,20 +440,8 @@ function sunny_search_items(): array
 
 function sunny_render_archives(): string
 {
-    $posts = fetch_archive_posts();
-    $groups = [];
-    foreach ($posts as $post) {
-        $groups[date('Y', (int)$post['published_at'])][] = $post;
-    }
-    $html = '<section class="sunny-archive"><header class="sunny-section-title"><h1>' . sunny_icon('archive', 24) . '文章归档</h1><p>共 ' . count($posts) . ' 篇文章，记录每一刻。</p></header>';
-    foreach ($groups as $year => $entries) {
-        $html .= '<section class="sunny-archive-year"><h2>' . h((string)$year) . '<small>' . count($entries) . ' 篇</small></h2><ul>';
-        foreach ($entries as $post) {
-            $html .= '<li><time datetime="' . h(date('Y-m-d', (int)$post['published_at'])) . '">' . h(date('m-d', (int)$post['published_at'])) . '</time><a href="' . h(sunny_preview_url(content_permalink($post))) . '">' . h((string)$post['title']) . '</a></li>';
-        }
-        $html .= '</ul></section>';
-    }
-    return $html . ($posts === [] ? '<div class="sunny-empty"><p>归档还是空的。</p></div>' : '') . '</section>';
+    require_once __DIR__ . '/archive.php';
+    return sunny_archive_render();
 }
 
 function sunny_render_tags(): string
