@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "updated_at": "2026-12-10T14:25:11+00:00",
+    "updated_at": "2026-12-10T15:01:18+00:00",
     "extensions": [
         {
             "type": "plugin",
@@ -664,15 +664,15 @@
             "type": "theme",
             "slug": "sunny",
             "name": "Sunny",
-            "version": "1.0.17",
+            "version": "1.0.18",
             "author": "SBlog",
             "description": "参照喵喵小站的 Sunny 风格制作：横向导航、动态卡片、评论预览与侧栏。文章点赞功能依赖文章点赞（article-likes）插件，请在插件管理中启用。",
             "homepage": "https://github.com/jkjoy/SBlog-Extensions",
             "requires": "1.14.29",
             "tested": "1.14.37",
-            "download_url": "https://github.com/jkjoy/SBlog-Extensions/releases/download/theme-sunny-v1.0.17/theme-sunny-1.0.17.zip",
-            "sha256": "5cebe27e567682efb258977adc5f0625ffef63ceff03568e74ec1e3bb478997e",
-            "source_sha256": "cd3fb8ae68af1d153fae0bbe448bc625423b459ba0cc02f8d93e6ff73ea67972"
+            "download_url": "https://github.com/jkjoy/SBlog-Extensions/releases/download/theme-sunny-v1.0.18/theme-sunny-1.0.18.zip",
+            "sha256": "3cf436dd6be4ddb3d5355f8b0280bddfd6790eca546b317c4836d8e7e0018ce2",
+            "source_sha256": "b4794d942adcdc6fed7a3b413c9997d7a67c944830cee0fca1eb022d2fadc1da"
         },
         {
             "type": "theme",
